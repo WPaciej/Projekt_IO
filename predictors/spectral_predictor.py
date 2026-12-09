@@ -24,7 +24,7 @@ class SpectralIndicesPredictor(ISoilPredictor):
 
     @property
     def name(self) -> str:
-        return "Wskaźniki spektralne"
+        return "Spectral Indices"
 
     def predict(self, image: np.ndarray) -> SoilPrediction:
         if image is None:

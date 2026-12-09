@@ -7,12 +7,12 @@ import numpy as np
 SOIL_PARAMETER_NAMES = ("B", "Cu", "Zn", "Fe", "S", "Mn")
 
 SOIL_PARAMETER_LABELS = {
-    "B": "Bor (B) [mg/kg]",
-    "Cu": "Miedź (Cu) [mg/kg]",
-    "Zn": "Cynk (Zn) [mg/kg]",
-    "Fe": "Żelazo (Fe) [mg/kg]",
-    "S": "Siarka (S) [mg/kg]",
-    "Mn": "Mangan (Mn) [mg/kg]",
+    "B": "Boron (B) [mg/kg]",
+    "Cu": "Copper (Cu) [mg/kg]",
+    "Zn": "Zinc (Zn) [mg/kg]",
+    "Fe": "Iron (Fe) [mg/kg]",
+    "S": "Sulfur (S) [mg/kg]",
+    "Mn": "Manganese (Mn) [mg/kg]",
 }
 
 

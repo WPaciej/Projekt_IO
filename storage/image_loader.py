@@ -1,6 +1,7 @@
 from pathlib import Path
 from typing import Dict, Optional, Union
 import numpy as np
+import rasterio
 
 from domain.models import MultispectralImage
 
@@ -37,7 +38,6 @@ class ImageLoader:
                 f"Nieobsługiwany format pliku '{ext}'. "
                 f"Obsługiwane formaty: {', '.join(sorted(self.SUPPORTED_EXTENSIONS))}."
             )
-
         if ext in {".tif", ".tiff"}:
             return self._load_geotiff(path)
         return self._load_hyperview_npz(path)

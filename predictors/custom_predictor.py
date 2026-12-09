@@ -23,7 +23,7 @@ class CustomMLPredictor(ISoilPredictor):
 
     @property
     def name(self) -> str:
-        return "Model własny zespołu"
+        return "Custom ML Model"
 
     def predict(self, image: np.ndarray) -> SoilPrediction:
         if image is None:

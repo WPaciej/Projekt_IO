@@ -78,7 +78,7 @@ class BaselinePredictor(ISoilPredictor):
 
     @property
     def name(self) -> str:
-        return "Model bazowy"
+        return "Baseline Model"
 
     def predict(self, image: np.ndarray) -> SoilPrediction:
         if image is None:

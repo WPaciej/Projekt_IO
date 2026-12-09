@@ -2,10 +2,10 @@
 
 Aby dodać nowy algorytm bez zmian w kodzie GUI i warstwy danych (FR.4, NFR.2):
 
-1. Utwórz w tym katalogu nowy plik Pythona, np. `moj_predyktor.py` (nazwa nie może zaczynać się od `_`).
+1. Utwórz w tym katalogu nowy plik Pythona, np. `my_predictor.py` (nazwa nie może zaczynać się od `_`).
 2. Zaimplementuj klasę dziedziczącą po `predictors.base.ISoilPredictor`.
 3. Zwracaj obiekt `domain.soil_parameters.SoilPrediction` zawierający dokładnie 6 parametrów w kolejności:
-   **B (bor), Cu (miedź), Zn (cynk), Fe (żelazo), S (siarka), Mn (mangan)** [mg/kg].
+   **B (Boron), Cu (Copper), Zn (Zinc), Fe (Iron), S (Sulfur), Mn (Manganese)** [mg/kg].
 
 ## Przykład minimalnej wtyczki
 
@@ -15,10 +15,10 @@ from domain.soil_parameters import SoilPrediction
 from predictors.base import ISoilPredictor
 
 
-class PrzykladowaWtyczka(ISoilPredictor):
+class SamplePlugin(ISoilPredictor):
     @property
     def name(self) -> str:
-        return "Przykładowa wtyczka"
+        return "Sample Plugin"
 
     def predict(self, image: np.ndarray) -> SoilPrediction:
         return SoilPrediction(

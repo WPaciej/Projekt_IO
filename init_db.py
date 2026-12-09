@@ -8,14 +8,14 @@ def main() -> None:
     db_path = Path(__file__).parent / "data" / "hyperview_soil.db"
     with SoilDatabase(db_path) as db:
         db.save_pipeline_config(
-            "domyslna",
+            "default",
             [
                 {"name": "normalization", "enabled": True},
                 {"name": "cloud_masking", "enabled": True},
                 {"name": "feature_extraction", "enabled": True},
             ],
         )
-    print(f"Zainicjalizowano bazę danych SQLite: {db_path}")
+    print(f"Initialized SQLite database: {db_path}")
 
 
 if __name__ == "__main__":
