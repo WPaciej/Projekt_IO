@@ -62,6 +62,47 @@ CREATE TABLE IF NOT EXISTS evaluation_reports (
 """
 
 
+def _row_to_pipeline_config(row: sqlite3.Row) -> Dict[str, Any]:
+    return {
+        "id": row["id"],
+        "name": row["name"],
+        "steps": json.loads(row["steps_json"]),
+        "created_at": row["created_at"],
+    }
+
+
+def _row_to_analysis_result(row: sqlite3.Row) -> AnalysisResult:
+    return AnalysisResult(
+        id=row["id"],
+        image_id=row["image_id"],
+        image_name=row["image_name"],
+        algorithm_name=row["algorithm_name"],
+        prediction=SoilPrediction(
+            boron=row["boron_b"],
+            copper=row["copper_cu"],
+            zinc=row["zinc_zn"],
+            iron=row["iron_fe"],
+            sulfur=row["sulfur_s"],
+            manganese=row["manganese_mn"],
+        ),
+        pipeline_steps=json.loads(row["pipeline_steps_json"]),
+        created_at=row["created_at"],
+    )
+
+
+def _row_to_evaluation_report(row: sqlite3.Row) -> EvaluationReport:
+    return EvaluationReport(
+        id=row["id"],
+        algorithm_name=row["algorithm_name"],
+        dataset_name=row["dataset_name"],
+        sample_count=row["sample_count"],
+        hyperview_score=row["hyperview_score"],
+        per_parameter_scores=json.loads(row["per_parameter_scores_json"]),
+        meets_criterion=bool(row["meets_criterion"]),
+        created_at=row["created_at"],
+    )
+
+
 class SoilDatabase:
     """
     Lokalna relacyjna baza danych SQLite dla aplikacji HyperviewSoil (Prototyp #1).
@@ -130,6 +171,16 @@ class SoilDatabase:
         ).fetchall()
         return [dict(row) for row in rows]
 
+    def get_image(self, image_id: int) -> Optional[Dict[str, Any]]:
+        row = self._conn.execute(
+            "SELECT * FROM images WHERE id = ?", (image_id,)
+        ).fetchone()
+        return dict(row) if row is not None else None
+
+    def delete_image(self, image_id: int) -> bool:
+        """Usuwa metadane zobrazowania. Zapisane wyniki analiz zostają (image_id -> NULL)."""
+        return self._delete_by_id("images", image_id)
+
     # --- Konfiguracje potoku preprocessingu ---
 
     def save_pipeline_config(
@@ -159,26 +210,62 @@ class SoilDatabase:
         ).fetchone()
         if row is None:
             return None
-        return {
-            "id": row["id"],
-            "name": row["name"],
-            "steps": json.loads(row["steps_json"]),
-            "created_at": row["created_at"],
-        }
+        return _row_to_pipeline_config(row)
+
+    def get_pipeline_config_by_id(self, config_id: int) -> Optional[Dict[str, Any]]:
+        row = self._conn.execute(
+            "SELECT * FROM pipeline_configs WHERE id = ?", (config_id,)
+        ).fetchone()
+        return _row_to_pipeline_config(row) if row is not None else None
+
+    def update_pipeline_config(
+        self,
+        config_id: int,
+        name: Optional[str] = None,
+        steps: Optional[Sequence[Dict[str, Any]]] = None,
+    ) -> bool:
+        """
+        Zmienia nazwę i/lub kroki konfiguracji. Pominięty argument zostaje bez zmian.
+        Zwraca False, gdy konfiguracja nie istnieje; ValueError, gdy nazwa jest
+        pusta lub zajęta przez inną konfigurację.
+        """
+        current = self._conn.execute(
+            "SELECT * FROM pipeline_configs WHERE id = ?", (config_id,)
+        ).fetchone()
+        if current is None:
+            return False
+
+        new_name = current["name"] if name is None else name.strip()
+        if not new_name:
+            raise ValueError("Pipeline config name must not be empty.")
+        new_steps_json = (
+            current["steps_json"]
+            if steps is None
+            else json.dumps(list(steps), ensure_ascii=False)
+        )
+
+        try:
+            self._conn.execute(
+                "UPDATE pipeline_configs SET name = ?, steps_json = ? WHERE id = ?",
+                (new_name, new_steps_json, config_id),
+            )
+        except sqlite3.IntegrityError as exc:
+            self._conn.rollback()
+            raise ValueError(
+                f"Pipeline config named '{new_name}' already exists."
+            ) from exc
+
+        self._conn.commit()
+        return True
+
+    def delete_pipeline_config(self, config_id: int) -> bool:
+        return self._delete_by_id("pipeline_configs", config_id)
 
     def list_pipeline_configs(self) -> List[Dict[str, Any]]:
         rows = self._conn.execute(
             "SELECT * FROM pipeline_configs ORDER BY id DESC"
         ).fetchall()
-        return [
-            {
-                "id": row["id"],
-                "name": row["name"],
-                "steps": json.loads(row["steps_json"]),
-                "created_at": row["created_at"],
-            }
-            for row in rows
-        ]
+        return [_row_to_pipeline_config(row) for row in rows]
 
     # --- Wyniki analiz gleby ---
 
@@ -214,27 +301,16 @@ class SoilDatabase:
         rows = self._conn.execute(
             "SELECT * FROM analysis_results ORDER BY id DESC"
         ).fetchall()
-        results: List[AnalysisResult] = []
-        for row in rows:
-            results.append(
-                AnalysisResult(
-                    id=row["id"],
-                    image_id=row["image_id"],
-                    image_name=row["image_name"],
-                    algorithm_name=row["algorithm_name"],
-                    prediction=SoilPrediction(
-                        boron=row["boron_b"],
-                        copper=row["copper_cu"],
-                        zinc=row["zinc_zn"],
-                        iron=row["iron_fe"],
-                        sulfur=row["sulfur_s"],
-                        manganese=row["manganese_mn"],
-                    ),
-                    pipeline_steps=json.loads(row["pipeline_steps_json"]),
-                    created_at=row["created_at"],
-                )
-            )
-        return results
+        return [_row_to_analysis_result(row) for row in rows]
+
+    def get_analysis_result(self, result_id: int) -> Optional[AnalysisResult]:
+        row = self._conn.execute(
+            "SELECT * FROM analysis_results WHERE id = ?", (result_id,)
+        ).fetchone()
+        return _row_to_analysis_result(row) if row is not None else None
+
+    def delete_analysis_result(self, result_id: int) -> bool:
+        return self._delete_by_id("analysis_results", result_id)
 
     # --- Raporty ewaluacji ---
 
@@ -265,20 +341,31 @@ class SoilDatabase:
         rows = self._conn.execute(
             "SELECT * FROM evaluation_reports ORDER BY id DESC"
         ).fetchall()
-        reports: List[EvaluationReport] = []
-        for row in rows:
-            reports.append(
-                EvaluationReport(
-                    id=row["id"],
-                    algorithm_name=row["algorithm_name"],
-                    dataset_name=row["dataset_name"],
-                    sample_count=row["sample_count"],
-                    hyperview_score=row["hyperview_score"],
-                    per_parameter_scores=json.loads(
-                        row["per_parameter_scores_json"]
-                    ),
-                    meets_criterion=bool(row["meets_criterion"]),
-                    created_at=row["created_at"],
-                )
-            )
-        return reports
+        return [_row_to_evaluation_report(row) for row in rows]
+
+    def get_evaluation_report(self, report_id: int) -> Optional[EvaluationReport]:
+        row = self._conn.execute(
+            "SELECT * FROM evaluation_reports WHERE id = ?", (report_id,)
+        ).fetchone()
+        return _row_to_evaluation_report(row) if row is not None else None
+
+    def delete_evaluation_report(self, report_id: int) -> bool:
+        return self._delete_by_id("evaluation_reports", report_id)
+
+    # --- Wspólne ---
+
+    _TABLES = (
+        "images",
+        "pipeline_configs",
+        "analysis_results",
+        "evaluation_reports",
+    )
+
+    def _delete_by_id(self, table: str, row_id: int) -> bool:
+        if table not in self._TABLES:
+            raise ValueError(f"Unknown table: {table}")
+        cursor = self._conn.execute(
+            f"DELETE FROM {table} WHERE id = ?", (row_id,)
+        )
+        self._conn.commit()
+        return cursor.rowcount > 0
