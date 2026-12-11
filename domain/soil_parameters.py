@@ -5,6 +5,7 @@ import numpy as np
 
 # Ustalona kolejność 6 parametrów gleby zgodna z wyzwaniem HYPERVIEW v2 (FR.5)
 SOIL_PARAMETER_NAMES = ("B", "Cu", "Zn", "Fe", "S", "Mn")
+PARAMETER_NAMES = SOIL_PARAMETER_NAMES  # alias używany przez moduł evaluation
 
 SOIL_PARAMETER_LABELS = {
     "B": "Boron (B) [mg/kg]",

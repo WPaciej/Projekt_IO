@@ -2,3 +2,5 @@
 numpy
 rasterio
 PySide6
+pytest
+matplotlib
