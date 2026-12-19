@@ -82,6 +82,30 @@ def test_image_path_rejects_unknown_sensor(tmp_path):
         image_path(tmp_path, "valid", "msi_satellite", 1)
 
 
+def test_load_wavelengths_keeps_file_order_for_named_bands(tmp_path):
+    table = {
+        "msi_satellite_wavelengths": {
+            "B1": 443.0,
+            "B2": 492.4,
+            "B8": 832.8,
+            "B8A": 864.7,
+        }
+    }
+    path = tmp_path / "wavelengths.json"
+    path.write_text(json.dumps(table), encoding="utf-8")
+
+    assert load_wavelengths(path, key="msi_satellite_wavelengths") == [
+        443.0, 492.4, 832.8, 864.7,
+    ]
+
+
+def test_load_wavelengths_accepts_plain_list(tmp_path):
+    path = tmp_path / "wavelengths.json"
+    path.write_text(json.dumps({"x_wavelengths": [1, 2, 3]}), encoding="utf-8")
+
+    assert load_wavelengths(path, key="x_wavelengths") == [1.0, 2.0, 3.0]
+
+
 def test_load_wavelengths_orders_by_band_number(tmp_path):
     table = {
         "hsi_satellite_wavelengths": {

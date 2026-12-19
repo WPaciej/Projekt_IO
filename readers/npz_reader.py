@@ -8,6 +8,7 @@ Każdy plik ma dwa klucze:
 Plik odpowiada jednemu polu: nazwa 0000.npz = wiersz sample_index 0 w train_gt.csv.
 """
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -46,9 +47,23 @@ def mean_spectrum(image):
 
 
 def load_wavelengths(json_path, key="hsi_satellite_wavelengths"):
-    """Długości fal w nm, uporządkowane według numeru pasma."""
+    """
+    Długości fal w nm w kolejności pasm.
+
+    Klucze typu "Band 0", "Band 1", ... są sortowane po numerze. Przy innych
+    nazwach (np. "B2", "B8A" dla Sentinel-2) obowiązuje kolejność z pliku.
+    Lista wartości jest też akceptowana.
+    """
     with open(json_path, encoding="utf-8") as f:
         table = json.load(f)[key]
 
-    ordered = sorted(table.items(), key=lambda kv: int(kv[0].split()[1]))
-    return [float(value) for _, value in ordered]
+    if isinstance(table, list):
+        return [float(value) for value in table]
+
+    items = list(table.items())  # json zachowuje kolejność z pliku
+    numbers = [re.search(r"(\d+)$", name) for name, _ in items]
+    if items and all(numbers):
+        order = sorted(range(len(items)), key=lambda i: int(numbers[i].group(1)))
+        items = [items[i] for i in order]
+
+    return [float(value) for _, value in items]

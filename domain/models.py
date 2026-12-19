@@ -22,6 +22,20 @@ class CloudMask:
 
 
 @dataclass
+class SpectralBand:
+    """
+    Pojedyncze pasmo spektralne zobrazowania.
+    `data` to widok na fragment tablicy obrazu (bez kopiowania pamięci),
+    `wavelength_nm` to długość fali środka pasma (None, gdy nieznana).
+    """
+
+    index: int
+    name: str
+    wavelength_nm: Optional[float] = None
+    data: Optional[np.ndarray] = None
+
+
+@dataclass
 class MultispectralImage:
     """
     Reprezentacja wczytanego zobrazowania wielospektralnego (GeoTIFF lub próbka HYPERVIEW v2 .npz).
@@ -40,16 +54,24 @@ class MultispectralImage:
     soil_mask: Optional[np.ndarray] = None
     cloud_mask: Optional[CloudMask] = None
     band_mapping: Optional[Dict[str, int]] = None
+    bands: List[SpectralBand] = field(default_factory=list)
 
     def create_rgb_composition(
         self,
-        red_idx: int = 2,
-        green_idx: int = 1,
-        blue_idx: int = 0,
+        red_idx: Optional[int] = None,
+        green_idx: Optional[int] = None,
+        blue_idx: Optional[int] = None,
     ) -> np.ndarray:
         """
         Tworzy kompozycję barwną RGB (H, W, 3) o wartościach uint8 [0, 255].
+        Pominięty indeks pasma jest brany z `band_mapping` (np. dla Sentinel-2
+        pasma B4, B3, B2); bez mapowania obowiązuje dawna kolejność 2, 1, 0.
         """
+        mapping = self.band_mapping or {}
+        red_idx = mapping.get("red", 2) if red_idx is None else red_idx
+        green_idx = mapping.get("green", 1) if green_idx is None else green_idx
+        blue_idx = mapping.get("blue", 0) if blue_idx is None else blue_idx
+
         if self.band_count < 3:
             raise ValueError(
                 "Zobrazowanie musi zawierać co najmniej 3 pasma do utworzenia kompozycji RGB."

@@ -65,11 +65,17 @@ class PreprocessingPipeline:
         self,
         image: np.ndarray,
         band_mapping: Optional[Dict[str, int]] = None,
+        soil_mask: Optional[np.ndarray] = None,
     ) -> Dict[str, Any]:
-        """Uruchamia kolejne włączone kroki potoku na wejściowym obrazie."""
+        """
+        Uruchamia kolejne włączone kroki potoku na wejściowym obrazie.
+        soil_mask: maska pikseli (True = pominięty), np. z pliku HYPERVIEW2;
+        normalizacja liczy statystyki tylko z pikseli niezamaskowanych.
+        """
         context: Dict[str, Any] = {
             "image": image,
             "band_mapping": band_mapping,
+            "soil_mask": soil_mask,
             "executed_steps": [],
         }
 
@@ -82,6 +88,8 @@ class PreprocessingPipeline:
             "image": context["image"],
             "executed_steps": context["executed_steps"],
         }
+        if soil_mask is not None:
+            result["soil_mask"] = soil_mask
         if "cloud_mask" in context:
             result["cloud_mask"] = context["cloud_mask"]
         if "ndvi" in context:

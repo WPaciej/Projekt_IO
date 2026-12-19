@@ -31,7 +31,9 @@ class BandNormalizationStep(PreprocessingStep):
         super().__init__(name="normalization", enabled=enabled)
 
     def apply(self, context: Dict[str, Any]) -> Dict[str, Any]:
-        context["image"] = normalize_image(context["image"])
+        context["image"] = normalize_image(
+            context["image"], mask=context.get("soil_mask")
+        )
         return context
 
 

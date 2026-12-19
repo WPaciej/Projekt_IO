@@ -48,6 +48,7 @@ class AnalysisService:
         pipeline_output = self.pipeline.process(
             image.data,
             band_mapping=image.band_mapping,
+            soil_mask=image.soil_mask,
         )
 
         if "cloud_mask" in pipeline_output:

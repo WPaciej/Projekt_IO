@@ -1,7 +1,13 @@
+# środowiska wirtualne
+.venv*/
 .venv/
 .venvK/
+
+# cache
 __pycache__/
 .pytest_cache/
+
+# pliki generowane i dane (nie wchodzą do repozytorium)
 *.db
 data/
 *.zip
