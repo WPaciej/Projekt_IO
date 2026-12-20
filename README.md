@@ -48,6 +48,7 @@ nadrzędnych próbki.
 | `services/` | `AnalysisService`: spina moduły bez zależności od GUI |
 | `evaluation/` | metryka HYPERVIEW, podział train/eval, eksport wyników |
 | `readers/` | niskopoziomowy czytnik plików `.npz` |
+| `gui/` | interfejs PySide6: podgląd obrazów, historia, potoki, wyniki i motywy |
 | `tests/` | testy jednostkowe i integracyjne |
 
 ## Praca w zespole
