@@ -1,7 +1,9 @@
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple, Union
 
-from domain.models import AnalysisResult, MultispectralImage
+from domain.models import AnalysisResult, EvaluationReport, MultispectralImage
+from evaluation.dataset import EvaluationDataset
+from evaluation.evaluator import ModelEvaluator
 from predictors.registry import PredictorRegistry, create_default_registry
 from preprocessing.pipeline import PreprocessingPipeline
 from storage.csv_exporter import CsvExporter
@@ -67,6 +69,29 @@ class AnalysisService:
             self.database.save_analysis_result(result)
 
         return result, pipeline_output
+
+    def run_evaluation(
+        self,
+        algorithm_name: str,
+        dataset: EvaluationDataset,
+    ) -> EvaluationReport:
+        """Evaluates a registered predictor and persists its report when configured."""
+        predictor = self.registry.get(algorithm_name)
+        evaluator = ModelEvaluator(
+            baseline_means=dataset.y_train.mean(axis=0),
+            pipeline=self.pipeline,
+        )
+        report = evaluator.evaluate(
+            predictor,
+            images=dataset.images,
+            y_true=dataset.y_true,
+            dataset_name=dataset.name,
+        )
+
+        if self.database is not None:
+            self.database.save_evaluation_report(report)
+
+        return report
 
     @staticmethod
     def export_result_to_csv(
