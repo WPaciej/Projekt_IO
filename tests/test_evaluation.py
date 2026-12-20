@@ -1,9 +1,12 @@
 import numpy as np
 import pytest
 
+from evaluation.dataset import EvaluationDataset
 from evaluation.export import SUBMISSION_COLUMNS, export_csv
 from evaluation.ground_truth import load_ground_truth, split_indices
 from evaluation.hyperview_score import hyperview_score
+from services.analysis_service import AnalysisService
+from storage.database import SoilDatabase
 
 NAMES = ["B", "Cu", "Zn", "Fe", "S", "Mn"]
 
@@ -119,3 +122,49 @@ def test_export_csv_rejects_wrong_shape(tmp_path):
 
     with pytest.raises(ValueError):
         export_csv(tmp_path / "x.csv", np.zeros((2, 6)), sample_indices=[0])
+
+
+def test_analysis_service_evaluates_dataset_and_saves_report(tmp_path):
+    dataset_root = tmp_path / "HYPERVIEW2"
+    sample_folder = dataset_root / "train" / "msi_satellite"
+    sample_folder.mkdir(parents=True)
+
+    sample_indices = [3, 5, 8, 13]
+    labels = ["sample_index,B,Cu,Zn,Fe,S,Mn"]
+    for position, sample_index in enumerate(sample_indices):
+        data = np.full((4, 2, 2), position + 1, dtype=np.float32)
+        mask = np.zeros_like(data, dtype=bool)
+        np.savez(
+            sample_folder / f"{sample_index:04d}.npz",
+            data=data,
+            mask=mask,
+        )
+        values = [position * 2 + parameter * 10 + 1 for parameter in range(6)]
+        labels.append(f"{sample_index},{','.join(map(str, values))}")
+    (dataset_root / "train_gt.csv").write_text(
+        "\n".join(labels), encoding="utf-8"
+    )
+
+    dataset = EvaluationDataset(
+        dataset_root,
+        sensor="msi_satellite",
+        test_fraction=0.25,
+        seed=3,
+    )
+
+    assert len(dataset.images) == 1
+    assert dataset.images[0].file_name == f"{dataset.sample_indices[0]:04d}.npz"
+    assert len(dataset.y_train) == 3
+
+    with SoilDatabase(":memory:") as database:
+        service = AnalysisService(database=database)
+
+        report = service.run_evaluation("Baseline Model", dataset)
+
+        assert report.sample_count == 1
+        assert report.algorithm_name == "Baseline Model"
+        assert np.isfinite(report.hyperview_score)
+        saved_reports = database.list_evaluation_reports()
+        assert len(saved_reports) == 1
+        assert saved_reports[0].id == report.id
+        assert saved_reports[0].per_parameter_scores == report.per_parameter_scores

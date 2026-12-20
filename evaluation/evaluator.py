@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Dict, Optional, Sequence, Tuple, Union
 import numpy as np
 
-from domain.models import EvaluationReport
+from domain.models import EvaluationReport, MultispectralImage
 from domain.soil_parameters import SOIL_PARAMETER_NAMES
 from predictors.base import ISoilPredictor
 from predictors.baseline import HYPERVIEW2_TRAIN_MEANS
@@ -76,7 +76,7 @@ class ModelEvaluator:
     def evaluate(
         self,
         predictor: ISoilPredictor,
-        images: Sequence[np.ndarray],
+        images: Sequence[Union[np.ndarray, MultispectralImage]],
         y_true: np.ndarray,
         dataset_name: str = "HYPERVIEW2 test subset",
         band_mapping: Optional[Dict[str, int]] = None,
@@ -86,9 +86,21 @@ class ModelEvaluator:
 
         predictions = []
         for image in images:
-            tensor = image
+            if isinstance(image, MultispectralImage):
+                tensor = image.data
+                sample_band_mapping = image.band_mapping or band_mapping
+                soil_mask = image.soil_mask
+            else:
+                tensor = image
+                sample_band_mapping = band_mapping
+                soil_mask = None
+
             if self.pipeline is not None:
-                tensor = self.pipeline.process(image, band_mapping=band_mapping)["image"]
+                tensor = self.pipeline.process(
+                    tensor,
+                    band_mapping=sample_band_mapping,
+                    soil_mask=soil_mask,
+                )["image"]
             pred = predictor.predict(tensor)
             predictions.append(pred.to_array())
 
