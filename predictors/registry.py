@@ -7,6 +7,8 @@ from predictors.spectral_predictor import SpectralIndicesPredictor
 from predictors.custom_predictor import CustomMLPredictor
 from predictors.plugin_loader import discover_plugins
 
+DEFAULT_PLUGINS_DIR = Path(__file__).resolve().parent.parent / "plugins"
+
 
 class PredictorRegistry:
     """
@@ -34,13 +36,13 @@ class PredictorRegistry:
     def list_models(self) -> List[str]:
         return list(self.predictors.keys())
 
-    def load_plugins(self, plugins_dir: Union[str, Path] = "plugins") -> List[str]:
+    def load_plugins(self, plugins_dir: Union[str, Path] = DEFAULT_PLUGINS_DIR) -> List[str]:
         """Dynamicznie ładuje i rejestruje wtyczki z podanego katalogu."""
         return discover_plugins(plugins_dir, self)
 
 
 def create_default_registry(
-    plugins_dir: Optional[Union[str, Path]] = "plugins",
+    plugins_dir: Optional[Union[str, Path]] = DEFAULT_PLUGINS_DIR,
 ) -> PredictorRegistry:
     """
     Tworzy domyślny rejestr zawierający algorytmy z FR.3 (model bazowy,
