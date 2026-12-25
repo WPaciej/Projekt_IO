@@ -1,5 +1,3 @@
-import sqlite3
-
 from PySide6.QtCore import QModelIndex, QSize, QSignalBlocker, Qt, Signal
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QDialog, QHBoxLayout, QInputDialog, QLabel, QListWidget,
@@ -9,6 +7,7 @@ from PySide6.QtWidgets import (
 from gui.common import button, confirm_delete, icon, label, report_error
 from gui.theme import current_theme
 from preprocessing.pipeline import PreprocessingPipeline
+from storage.database import DatabaseError
 
 
 STEP_LABELS = {
@@ -336,7 +335,7 @@ class Pipelines(QWidget):
             new_id = self.database.save_pipeline_config(name, self.steps.selected_steps())
             self.drafts.pop(self.selector.currentData(), None)
             self.refresh(new_id)
-        except (sqlite3.Error, ValueError):
+        except (DatabaseError, ValueError):
             report_error(self, "Save failed", "Check the name and database access.")
 
     def rename_selected(self):
@@ -353,7 +352,7 @@ class Pipelines(QWidget):
             if steps is not None:
                 self.drafts.pop(key, None)
             self.refresh(key)
-        except (ValueError, sqlite3.Error):
+        except (ValueError, DatabaseError):
             report_error(self, "Update failed", "Check the name and database access.")
 
     def remove(self):
@@ -364,5 +363,5 @@ class Pipelines(QWidget):
             self.database.delete_pipeline_config(key)
             self.drafts.pop(key, None)
             self.refresh()
-        except sqlite3.Error:
+        except DatabaseError:
             report_error(self, "Delete failed", "Check database access and try again.")

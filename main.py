@@ -1,6 +1,5 @@
 import logging
 from pathlib import Path
-import sqlite3
 import sys
 
 from PySide6.QtCore import QThread, Qt, Slot
@@ -17,7 +16,7 @@ from gui.preview import Preview
 from gui.results import Results
 from predictors.registry import create_default_registry
 from services.analysis_service import AnalysisService
-from storage.database import SoilDatabase
+from storage.database import DatabaseError, SoilDatabase
 from storage.image_loader import ImageLoader
 
 
@@ -203,7 +202,7 @@ class MainWindow(QMainWindow):
         self.run_button.setText("Run analysis")
         if task.error is not None:
             self.update_controls()
-            if isinstance(task.error, sqlite3.Error):
+            if isinstance(task.error, DatabaseError):
                 message = "Could not save to the local database. Check write permissions."
             elif self.loading and isinstance(task.error, ImportError):
                 message = "GeoTIFF needs rasterio. Install rasterio or open an NPZ file."

@@ -1,11 +1,10 @@
-import sqlite3
-
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QHeaderView, QTableWidgetItem, QVBoxLayout, QWidget
 
 from gui.common import button, card, confirm_delete, label, local_time, report_error, table
 from gui.pipelines import summarize
 from gui.results import Results
+from storage.database import DatabaseError
 
 
 class History(QWidget):
@@ -39,7 +38,7 @@ class History(QWidget):
     def refresh(self):
         try:
             self.records = self.database.list_analysis_results()
-        except (sqlite3.Error, ValueError):
+        except (DatabaseError, ValueError):
             report_error(self, "History unavailable", "Could not read the saved analyses.")
             return
         self.listing.setRowCount(len(self.records))
@@ -74,5 +73,5 @@ class History(QWidget):
             self.database.delete_analysis_result(result.id)
             self.deleted.emit(result.id)
             self.refresh()
-        except sqlite3.Error:
+        except DatabaseError:
             report_error(self, "Delete failed", "Check database access and try again.")

@@ -4,3 +4,4 @@ rasterio
 PySide6
 pytest
 matplotlib
+sqlalchemy>=2.0
